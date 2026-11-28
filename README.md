@@ -19,7 +19,7 @@ sudo bash install-remotevix-cloud.sh
 
 ## Сборка
 
-Для Windows нужны Go, Node.js и Wails v2.11.0. Выполните `wails build` из корня репозитория. Для Linux-сервера выполните `bash scripts/package-cloud.sh`. Выходные файлы сервера появятся в `release/`.
+Для Windows нужны Go, Node.js и Wails v2.11.0. На чистом клоне выполните `npm ci` и `npm run build` в папке `frontend`, затем `wails build` из корня репозитория. Для Linux-сервера выполните `bash scripts/package-cloud.sh`. Выходные файлы сервера появятся в `release/`.
 
 [Настройка облака в клиенте](CLOUD.md)
 
