@@ -1,0 +1,44 @@
+name: RemoteVIX Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build Windows and Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir -p frontend/dist release
+          touch frontend/dist/.gitkeep
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
+          wails build -platform windows/amd64 -ldflags "-X main.version=$version -X main.releaseRepository=$GITHUB_REPOSITORY"
+          go test ./...
+          bash scripts/package-cloud.sh
+          cp build/bin/RemoteVIX.exe release/RemoteVIX.exe
+          cp deploy/linux/install.sh release/install-remotevix-cloud.sh
+          (cd release && sha256sum RemoteVIX.exe > RemoteVIX.exe.sha256)
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "RemoteVIX $GITHUB_REF_NAME" release/*
