@@ -37,6 +37,7 @@ type App struct {
 	desktops    sync.Map
 	cloudMu     sync.Mutex
 	cloudPaused atomic.Bool
+	updateMu    sync.Mutex
 }
 
 func NewApp() *App { return &App{} }

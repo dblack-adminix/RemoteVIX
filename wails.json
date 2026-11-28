@@ -9,5 +9,10 @@
   "author": {
     "name": "",
     "email": ""
+  },
+  "info": {
+    "companyName": "RemoteVIX",
+    "productName": "RemoteVIX",
+    "productVersion": "0.2.0"
   }
 }

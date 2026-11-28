@@ -58,6 +58,10 @@ export function Input(arg1, arg2) {
   return window['go']['main']['App']['Input'](arg1, arg2);
 }
 
+export function InstallUpdate(arg1) {
+  return window['go']['main']['App']['InstallUpdate'](arg1);
+}
+
 export function MoveProfile(arg1, arg2, arg3) {
   return window['go']['main']['App']['MoveProfile'](arg1, arg2, arg3);
 }

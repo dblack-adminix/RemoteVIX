@@ -136,6 +136,7 @@ export namespace main {
 	    Version: string;
 	    URL: string;
 	    Available: boolean;
+	    CanInstall: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new UpdateInfo(source);
@@ -146,6 +147,7 @@ export namespace main {
 	        this.Version = source["Version"];
 	        this.URL = source["URL"];
 	        this.Available = source["Available"];
+	        this.CanInstall = source["CanInstall"];
 	    }
 	}
 

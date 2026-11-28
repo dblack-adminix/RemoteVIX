@@ -1,18 +1,24 @@
 <script>
  import {createEventDispatcher,onMount} from 'svelte';
  import {BrowserOpenURL} from '../wailsjs/runtime/runtime';
- import {CheckForUpdates,ProgramInfo} from '../wailsjs/go/main/App';
+ import {CheckForUpdates,InstallUpdate,ProgramInfo} from '../wailsjs/go/main/App';
  import brand from './assets/images/trivix.png';
  export let section='';
  const dispatch=createEventDispatcher();
  const labels={about:'О программе',updates:'Проверить обновления',guide:'Руководство'};
- let info=null,result=null,error='',checking=false;
+ let info=null,result=null,error='',checking=false,installing=false,confirmInstall=false;
  onMount(async()=>{try{info=await ProgramInfo()}catch(e){error=String(e)}});
  function website(){if(info?.Website)BrowserOpenURL(info.Website)}
  async function check(){
-  if(checking)return;
+  if(checking||installing)return;
+  confirmInstall=false;
   checking=true;result=null;error='';
   try{result=await CheckForUpdates()}catch(e){error=String(e)}finally{checking=false}
+ }
+ async function update(){
+  if(installing)return;
+  installing=true;confirmInstall=false;error='';
+  try{await InstallUpdate(result.Version)}catch(e){error=String(e);installing=false}
  }
  $: if(section==='updates')check();
 </script>
@@ -33,10 +39,19 @@
    {#if checking}<p role="status">Проверяю релизы GitHub…</p>
    {:else if result?.Available}
     <p role="status">Доступна версия {result.Version}.</p>
-    <button class="primary" on:click={()=>BrowserOpenURL(result.URL)}>Открыть релиз ↗</button>
+    {#if result.CanInstall && !confirmInstall}
+     <button class="primary" disabled={installing} on:click={()=>confirmInstall=true}>Обновить</button>
+    {/if}
+    <button on:click={()=>BrowserOpenURL(result.URL)}>Открыть релиз ↗</button>
+    {#if confirmInstall}
+     <p>После загрузки RemoteVIX закроется. Открытые SSH- и RDP-сеансы завершатся. Продолжить?</p>
+     <button on:click={()=>confirmInstall=false}>Отмена</button>
+     <button class="primary" on:click={update}>Скачать и запустить установщик</button>
+    {/if}
+    {#if installing}<p role="status">Скачиваю и проверяю установщик…</p>{/if}
    {:else if result}<p role="status">У вас актуальная версия.</p>{/if}
    {#if error}<p class="problem" role="alert">{error}</p>{/if}
-   {#if !checking}<button on:click={check}>Проверить снова</button>{/if}
+   {#if !checking&&!installing&&!confirmInstall}<button on:click={check}>Проверить снова</button>{/if}
   {:else}
    <h3>Подключения и папки</h3>
    <p>Нажмите «＋ Подключение», выберите SSH или RDP и сохраните профиль. Двойной щелчок открывает его во вкладке. Перетаскивайте профиль на нужную папку. Ctrl+K открывает поиск.</p>

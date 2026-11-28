@@ -30,6 +30,8 @@ export function ImportXML(arg1:string,arg2:string,arg3:boolean):Promise<main.Imp
 
 export function Input(arg1:string,arg2:string):Promise<void>;
 
+export function InstallUpdate(arg1:string):Promise<void>;
+
 export function MoveProfile(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function Profiles():Promise<Array<main.Profile>>;

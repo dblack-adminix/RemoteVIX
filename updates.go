@@ -13,15 +13,16 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-var version = "v0.1.0"
+var version = "v0.2.0"
 var releaseRepository = "dblack-adminix/RemoteVIX"
 var stableVersion = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`)
 var repositoryPath = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$`)
 
 type ProgramInfo struct{ Version, Website string }
 type UpdateInfo struct {
-	Version, URL string
-	Available    bool
+	Version, URL          string
+	Available, CanInstall bool
+	installer             installerInfo
 }
 
 func (a *App) ProgramInfo() ProgramInfo {
@@ -61,10 +62,21 @@ func checkRelease(ctx context.Context, client *http.Client, endpoint, website, c
 	var data struct {
 		Tag        string `json:"tag_name"`
 		Draft      bool
+		Assets     []installerInfo `json:"assets"`
 		Prerelease bool
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&data); err != nil || data.Draft || data.Prerelease || !stableVersion.MatchString(data.Tag) || !semver.IsValid(data.Tag) {
 		return UpdateInfo{}, errors.New("GitHub вернул релиз с неподдерживаемой версией")
 	}
-	return UpdateInfo{Version: data.Tag, URL: website + "/releases/tag/" + data.Tag, Available: semver.Compare(data.Tag, current) > 0}, nil
+	info := UpdateInfo{Version: data.Tag, URL: website + "/releases/tag/" + data.Tag, Available: semver.Compare(data.Tag, current) > 0}
+	for _, asset := range data.Assets {
+		if asset.Name == installerAsset {
+			if _, ok := asset.checksum(); ok {
+				info.installer = asset
+				info.CanInstall = info.Available
+			}
+			break
+		}
+	}
+	return info, nil
 }
