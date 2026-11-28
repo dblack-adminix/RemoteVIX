@@ -21,6 +21,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Prepare NSIS
+        shell: powershell
+        run: |
+          $nsis = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'NSIS'
+          if (!(Test-Path (Join-Path $nsis 'makensis.exe'))) {
+            choco install nsis --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (!(Test-Path (Join-Path $nsis 'makensis.exe'))) { throw 'NSIS installation is missing makensis.exe' }
+          $nsis | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Build Windows and Linux
         shell: bash
         run: |
@@ -30,12 +40,14 @@ jobs:
           mkdir -p frontend/dist release
           touch frontend/dist/.gitkeep
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
-          wails build -platform windows/amd64 -ldflags "-X main.version=$version -X main.releaseRepository=$GITHUB_REPOSITORY"
+          node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("wails.json","utf8"));p.info.productVersion=process.argv[1].slice(1);fs.writeFileSync("wails.json",JSON.stringify(p,null,2)+"\n")' "$version"
+          wails build -nsis -platform windows/amd64 -ldflags "-X main.version=$version -X main.releaseRepository=$GITHUB_REPOSITORY"
           go test ./...
           bash scripts/package-cloud.sh
           cp build/bin/RemoteVIX.exe release/RemoteVIX.exe
+          cp build/bin/RemoteVIX-Setup.exe release/RemoteVIX-Setup.exe
           cp deploy/linux/install.sh release/install-remotevix-cloud.sh
-          (cd release && sha256sum RemoteVIX.exe > RemoteVIX.exe.sha256)
+          (cd release && sha256sum RemoteVIX.exe > RemoteVIX.exe.sha256 && sha256sum RemoteVIX-Setup.exe > RemoteVIX-Setup.exe.sha256)
       - name: Publish GitHub release
         shell: bash
         env:
