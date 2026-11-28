@@ -1,0 +1,24 @@
+[Unit]
+Description=RemoteVIX Cloud
+After=network.target
+
+[Service]
+Type=simple
+User=remotevix-cloud
+Group=remotevix-cloud
+StateDirectory=remotevix-cloud
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/remotevix-cloud
+ExecStart=/usr/local/bin/remotevix-cloud -db /var/lib/remotevix-cloud/catalog.db -listen 127.0.0.1:8787
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=25s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
